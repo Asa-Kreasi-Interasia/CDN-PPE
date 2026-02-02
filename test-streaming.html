@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Test CCTV Streaming</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+        background: #f5f5f5;
+      }
+      .test-section {
+        background: white;
+        padding: 20px;
+        margin-bottom: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      h2 {
+        color: #333;
+        border-bottom: 2px solid #667eea;
+        padding-bottom: 10px;
+      }
+      .status {
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 4px;
+      }
+      .success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+      .error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+      .info {
+        background: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+      }
+      button {
+        background: #667eea;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        margin-right: 10px;
+        margin-top: 10px;
+      }
+      button:hover {
+        background: #5568d3;
+      }
+      video {
+        width: 100%;
+        max-width: 800px;
+        background: #000;
+        border-radius: 4px;
+      }
+      pre {
+        background: #f4f4f4;
+        padding: 10px;
+        border-radius: 4px;
+        overflow-x: auto;
+        font-size: 12px;
+      }
+      .test-input {
+        width: 100%;
+        padding: 8px;
+        margin: 10px 0;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🧪 Test CCTV Streaming System</h1>
+
+    <!-- Test 1: Backend API -->
+    <div class="test-section">
+      <h2>Test 1: Backend API</h2>
+      <button onclick="testBackendHealth()">Test Backend Health</button>
+      <button onclick="testCCTVList()">Test CCTV List</button>
+      <button onclick="testStreamURL()">Test Stream URL</button>
+      <div id="backend-result"></div>
+    </div>
+
+    <!-- Test 2: Nginx CDN -->
+    <div class="test-section">
+      <h2>Test 2: Nginx CDN</h2>
+      <button onclick="testNginxHealth()">Test Nginx Health</button>
+      <button onclick="testNginxAPI()">Test Nginx API Proxy</button>
+      <div id="nginx-result"></div>
+    </div>
+
+    <!-- Test 3: HLS Streaming dengan URL Demo -->
+    <div class="test-section">
+      <h2>Test 3: HLS Streaming (Demo URL)</h2>
+      <p class="info">Test dengan HLS stream demo publik:</p>
+      <button onclick="testDemoHLS()">Test Demo HLS Stream</button>
+      <div id="demo-result"></div>
+      <video id="demo-video" controls></video>
+    </div>
+
+    <!-- Test 4: Custom HLS URL -->
+    <div class="test-section">
+      <h2>Test 4: Custom HLS URL</h2>
+      <p>Masukkan URL HLS Anda (format .m3u8):</p>
+      <input
+        type="text"
+        id="custom-hls-url"
+        class="test-input"
+        placeholder="https://example.com/stream/playlist.m3u8"
+      />
+      <button onclick="testCustomHLS()">Test Custom URL</button>
+      <div id="custom-result"></div>
+      <video id="custom-video" controls></video>
+    </div>
+
+    <!-- Test 5: Proxy Melalui Backend -->
+    <div class="test-section">
+      <h2>Test 5: Proxy Melalui Backend + Nginx</h2>
+      <p>Test URL HLS melalui sistem proxy Anda:</p>
+      <input
+        type="text"
+        id="proxy-hls-url"
+        class="test-input"
+        placeholder="https://example.com/stream/playlist.m3u8"
+      />
+      <button onclick="testProxyStream()">Test Proxy Stream</button>
+      <div id="proxy-result"></div>
+      <video id="proxy-video" controls></video>
+    </div>
+
+    <script>
+      const BACKEND_URL = "http://localhost:5000";
+      const NGINX_URL = "http://localhost:8080";
+
+      // Test 1: Backend Health
+      async function testBackendHealth() {
+        const resultDiv = document.getElementById("backend-result");
+        resultDiv.innerHTML =
+          '<div class="info">Testing backend health...</div>';
+
+        try {
+          const response = await fetch(`${BACKEND_URL}/health`);
+          const data = await response.json();
+          resultDiv.innerHTML = `
+                    <div class="success">✅ Backend OK!</div>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+        } catch (error) {
+          resultDiv.innerHTML = `
+                    <div class="error">❌ Backend Error: ${error.message}</div>
+                    <p>Pastikan backend running di port 5000!</p>
+                `;
+        }
+      }
+
+      // Test CCTV List
+      async function testCCTVList() {
+        const resultDiv = document.getElementById("backend-result");
+        resultDiv.innerHTML = '<div class="info">Loading CCTV list...</div>';
+
+        try {
+          const response = await fetch(`${BACKEND_URL}/api/cctv`);
+          const data = await response.json();
+          resultDiv.innerHTML = `
+                    <div class="success">✅ CCTV List berhasil dimuat!</div>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+        } catch (error) {
+          resultDiv.innerHTML = `
+                    <div class="error">❌ Error: ${error.message}</div>
+                `;
+        }
+      }
+
+      // Test Stream URL
+      async function testStreamURL() {
+        const resultDiv = document.getElementById("backend-result");
+        resultDiv.innerHTML = '<div class="info">Getting stream URL...</div>';
+
+        try {
+          const response = await fetch(`${BACKEND_URL}/api/stream/1`);
+          const data = await response.json();
+          resultDiv.innerHTML = `
+                    <div class="success">✅ Stream URL:</div>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+        } catch (error) {
+          resultDiv.innerHTML = `
+                    <div class="error">❌ Error: ${error.message}</div>
+                `;
+        }
+      }
+
+      // Test 2: Nginx Health
+      async function testNginxHealth() {
+        const resultDiv = document.getElementById("nginx-result");
+        resultDiv.innerHTML = '<div class="info">Testing Nginx...</div>';
+
+        try {
+          const response = await fetch(`${NGINX_URL}/nginx-health`);
+          const text = await response.text();
+          resultDiv.innerHTML = `
+                    <div class="success">✅ Nginx OK!</div>
+                    <pre>${text}</pre>
+                `;
+        } catch (error) {
+          resultDiv.innerHTML = `
+                    <div class="error">❌ Nginx Error: ${error.message}</div>
+                    <p>Pastikan Nginx running di port 8080!</p>
+                    <p>Start Nginx: <code>cd C:\\nginx && start nginx</code></p>
+                `;
+        }
+      }
+
+      // Test Nginx API Proxy
+      async function testNginxAPI() {
+        const resultDiv = document.getElementById("nginx-result");
+        resultDiv.innerHTML =
+          '<div class="info">Testing Nginx API proxy...</div>';
+
+        try {
+          const response = await fetch(`${NGINX_URL}/api/cctv`);
+          const data = await response.json();
+          resultDiv.innerHTML = `
+                    <div class="success">✅ Nginx API Proxy OK!</div>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+        } catch (error) {
+          resultDiv.innerHTML = `
+                    <div class="error">❌ Error: ${error.message}</div>
+                `;
+        }
+      }
+
+      // Test 3: Demo HLS
+      function testDemoHLS() {
+        const resultDiv = document.getElementById("demo-result");
+        const video = document.getElementById("demo-video");
+
+        // URL HLS demo publik
+        const demoURL = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8";
+
+        resultDiv.innerHTML = '<div class="info">Loading demo stream...</div>';
+
+        playHLS(video, demoURL, resultDiv);
+      }
+
+      // Test 4: Custom HLS
+      function testCustomHLS() {
+        const resultDiv = document.getElementById("custom-result");
+        const video = document.getElementById("custom-video");
+        const url = document.getElementById("custom-hls-url").value;
+
+        if (!url) {
+          resultDiv.innerHTML = '<div class="error">❌ Masukkan URL HLS!</div>';
+          return;
+        }
+
+        resultDiv.innerHTML =
+          '<div class="info">Loading custom stream...</div>';
+        playHLS(video, url, resultDiv);
+      }
+
+      // Test 5: Proxy Stream
+      async function testProxyStream() {
+        const resultDiv = document.getElementById("proxy-result");
+        const video = document.getElementById("proxy-video");
+        const originalUrl = document.getElementById("proxy-hls-url").value;
+
+        if (!originalUrl) {
+          resultDiv.innerHTML = '<div class="error">❌ Masukkan URL HLS!</div>';
+          return;
+        }
+
+        resultDiv.innerHTML = '<div class="info">Testing proxy stream...</div>';
+
+        // Test melalui Nginx CDN
+        const proxyUrl = `${NGINX_URL}/hls/1/playlist.m3u8`;
+
+        resultDiv.innerHTML += `
+                <p><strong>Original URL:</strong> ${originalUrl}</p>
+                <p><strong>Proxy URL:</strong> ${proxyUrl}</p>
+                <div class="info">Loading through Nginx CDN...</div>
+            `;
+
+        playHLS(video, proxyUrl, resultDiv);
+      }
+
+      // Helper: Play HLS
+      function playHLS(videoElement, url, resultDiv) {
+        if (Hls.isSupported()) {
+          const hls = new Hls({
+            debug: true,
+            enableWorker: true,
+          });
+
+          hls.loadSource(url);
+          hls.attachMedia(videoElement);
+
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            resultDiv.innerHTML = `
+                        <div class="success">✅ Stream loaded successfully!</div>
+                        <p><strong>URL:</strong> ${url}</p>
+                    `;
+            videoElement.play().catch((err) => {
+              console.error("Play error:", err);
+            });
+          });
+
+          hls.on(Hls.Events.ERROR, (event, data) => {
+            console.error("HLS Error:", data);
+            if (data.fatal) {
+              resultDiv.innerHTML = `
+                            <div class="error">❌ Stream Error!</div>
+                            <p><strong>Type:</strong> ${data.type}</p>
+                            <p><strong>Details:</strong> ${data.details}</p>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        `;
+            }
+          });
+        } else if (videoElement.canPlayType("application/vnd.apple.mpegurl")) {
+          // Safari native HLS
+          videoElement.src = url;
+          videoElement.addEventListener("loadedmetadata", () => {
+            resultDiv.innerHTML = `
+                        <div class="success">✅ Stream loaded (Safari native)!</div>
+                        <p><strong>URL:</strong> ${url}</p>
+                    `;
+            videoElement.play();
+          });
+        } else {
+          resultDiv.innerHTML = `
+                    <div class="error">❌ Browser tidak mendukung HLS!</div>
+                `;
+        }
+      }
+    </script>
+  </body>
+</html>
