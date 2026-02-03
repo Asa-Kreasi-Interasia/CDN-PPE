@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RTSP to HLS Streaming Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 20px;
+        min-height: 100vh;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      }
+
+      h1 {
+        color: #333;
+        margin-bottom: 10px;
+        text-align: center;
+      }
+
+      .subtitle {
+        text-align: center;
+        color: #666;
+        margin-bottom: 30px;
+      }
+
+      .control-panel {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 30px;
+      }
+
+      .form-group {
+        margin-bottom: 15px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 5px;
+        color: #333;
+        font-weight: 600;
+      }
+
+      input[type="text"],
+      input[type="number"] {
+        width: 100%;
+        padding: 10px;
+        border: 2px solid #e0e0e0;
+        border-radius: 5px;
+        font-size: 14px;
+        transition: border-color 0.3s;
+      }
+
+      input:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .button-group {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+      }
+
+      button {
+        flex: 1;
+        padding: 12px 24px;
+        border: none;
+        border-radius: 5px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .btn-start {
+        background: #4caf50;
+        color: white;
+      }
+
+      .btn-start:hover {
+        background: #45a049;
+        transform: translateY(-2px);
+      }
+
+      .btn-stop {
+        background: #f44336;
+        color: white;
+      }
+
+      .btn-stop:hover {
+        background: #da190b;
+        transform: translateY(-2px);
+      }
+
+      .btn-list {
+        background: #2196f3;
+        color: white;
+      }
+
+      .btn-list:hover {
+        background: #0b7dda;
+        transform: translateY(-2px);
+      }
+
+      .btn-status {
+        background: #ff9800;
+        color: white;
+      }
+
+      .btn-status:hover {
+        background: #e68900;
+        transform: translateY(-2px);
+      }
+
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none !important;
+      }
+
+      .video-section {
+        margin-bottom: 30px;
+      }
+
+      .video-container {
+        position: relative;
+        background: #000;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 20px;
+      }
+
+      video {
+        width: 100%;
+        height: auto;
+        display: block;
+        max-height: 600px;
+      }
+
+      .video-overlay {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: rgba(0, 0, 0, 0.7);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 12px;
+      }
+
+      .status-panel {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+      }
+
+      .status-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px;
+        border-bottom: 1px solid #e0e0e0;
+      }
+
+      .status-item:last-child {
+        border-bottom: none;
+      }
+
+      .status-label {
+        font-weight: 600;
+        color: #666;
+      }
+
+      .status-value {
+        color: #333;
+      }
+
+      .status-active {
+        color: #4caf50;
+        font-weight: 600;
+      }
+
+      .status-inactive {
+        color: #f44336;
+        font-weight: 600;
+      }
+
+      .log-panel {
+        background: #1e1e1e;
+        color: #00ff00;
+        padding: 15px;
+        border-radius: 10px;
+        max-height: 300px;
+        overflow-y: auto;
+        font-family: "Courier New", monospace;
+        font-size: 12px;
+        margin-bottom: 20px;
+      }
+
+      .log-entry {
+        margin-bottom: 5px;
+        line-height: 1.4;
+      }
+
+      .log-error {
+        color: #ff6b6b;
+      }
+
+      .log-success {
+        color: #51cf66;
+      }
+
+      .log-info {
+        color: #74c0fc;
+      }
+
+      .stream-list {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+      }
+
+      .stream-item {
+        background: white;
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 10px;
+        border-left: 4px solid #4caf50;
+      }
+
+      .stream-id {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 5px;
+      }
+
+      .stream-url {
+        font-size: 12px;
+        color: #666;
+        word-break: break-all;
+      }
+
+      .examples {
+        background: #fff3cd;
+        border: 1px solid #ffc107;
+        padding: 15px;
+        border-radius: 5px;
+        margin-top: 20px;
+      }
+
+      .examples h3 {
+        color: #856404;
+        margin-bottom: 10px;
+      }
+
+      .examples code {
+        display: block;
+        background: white;
+        padding: 8px;
+        border-radius: 3px;
+        margin: 5px 0;
+        font-size: 12px;
+        word-break: break-all;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🎥 RTSP to HLS Streaming Test</h1>
+      <p class="subtitle">
+        Convert RTSP stream dari CCTV ke HLS dan stream via CDN
+      </p>
+
+      <!-- OBS Stream Section -->
+      <div class="video-section">
+        <h2>📹 OBS Stream (RTMP → HLS via Nginx)</h2>
+        <div class="video-container">
+          <video id="obsPlayer" controls muted></video>
+          <div class="video-overlay" id="obsStatus">
+            OBS Stream - Not loaded
+          </div>
+        </div>
+        <div class="button-group">
+          <button class="btn-start" onclick="playOBSStream()">
+            ▶️ Play OBS Stream
+          </button>
+          <button class="btn-stop" onclick="stopOBSStream()">⏹️ Stop</button>
+        </div>
+        <div class="status-panel">
+          <div class="status-item">
+            <span class="status-label">OBS Stream URL:</span>
+            <span class="status-value" id="obsUrl"
+              >http://localhost:8080/live/1/index.m3u8</span
+            >
+          </div>
+        </div>
+      </div>
+
+      <hr style="margin: 30px 0; border: none; border-top: 2px solid #e0e0e0" />
+
+      <!-- Control Panel -->
+      <div class="control-panel">
+        <h2>Stream Control</h2>
+
+        <div class="form-group">
+          <label for="streamId">Stream ID:</label>
+          <input
+            type="number"
+            id="streamId"
+            value="1"
+            min="1"
+            placeholder="Masukkan ID stream (1, 2, 3, ...)"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="rtspUrl">RTSP URL:</label>
+          <input
+            type="text"
+            id="rtspUrl"
+            value="rtsp://wowzaec2demo.streamlock.net/vod/mp4:BigBuckBunny_115k.mp4"
+            placeholder="rtsp://username:password@ip:port/path"
+          />
+        </div>
+
+        <div class="button-group">
+          <button class="btn-start" onclick="startStream()">
+            ▶️ Start Stream
+          </button>
+          <button class="btn-stop" onclick="stopStream()">
+            ⏹️ Stop Stream
+          </button>
+          <button class="btn-status" onclick="getStatus()">
+            📊 Get Status
+          </button>
+          <button class="btn-list" onclick="listStreams()">📋 List All</button>
+        </div>
+      </div>
+
+      <!-- Video Player -->
+      <div class="video-section">
+        <h2>Live Stream</h2>
+        <div class="video-container">
+          <div class="video-overlay" id="videoStatus">
+            Waiting for stream...
+          </div>
+          <video id="videoPlayer" controls></video>
+        </div>
+      </div>
+
+      <!-- Status Panel -->
+      <div class="status-panel">
+        <h3>Stream Status</h3>
+        <div class="status-item">
+          <span class="status-label">Server Status:</span>
+          <span class="status-value" id="serverStatus">Checking...</span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">Active Streams:</span>
+          <span class="status-value" id="activeStreams">0</span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">Current Stream:</span>
+          <span class="status-value" id="currentStream">None</span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">HLS URL:</span>
+          <span class="status-value" id="hlsUrl">-</span>
+        </div>
+      </div>
+
+      <!-- Stream List -->
+      <div class="stream-list" id="streamList">
+        <h3>Active Streams</h3>
+        <div id="streamItems">No active streams</div>
+      </div>
+
+      <!-- Log Panel -->
+      <div class="log-panel" id="logPanel">
+        <div class="log-entry log-info">[INFO] Ready to start streaming...</div>
+      </div>
+
+      <!-- Examples -->
+      <div class="examples">
+        <h3>📝 Example RTSP URLs untuk Testing:</h3>
+        <code
+          >rtsp://wowzaec2demo.streamlock.net/vod/mp4:BigBuckBunny_115k.mp4</code
+        >
+        <p style="margin: 10px 0; font-size: 12px; color: #856404">
+          <strong>Untuk CCTV real:</strong><br />
+          Format:
+          <code style="display: inline; padding: 2px 5px; margin: 0"
+            >rtsp://username:password@192.168.1.100:554/stream1</code
+          >
+        </p>
+      </div>
+    </div>
+
+    <script>
+      const API_BASE = "http://localhost:5001";
+      const NGINX_BASE = "http://localhost:8080";
+      let hls = null;
+
+      // Logging function
+      function addLog(message, type = "info") {
+        const logPanel = document.getElementById("logPanel");
+        const timestamp = new Date().toLocaleTimeString();
+        const logEntry = document.createElement("div");
+        logEntry.className = `log-entry log-${type}`;
+        logEntry.textContent = `[${timestamp}] ${message}`;
+        logPanel.appendChild(logEntry);
+        logPanel.scrollTop = logPanel.scrollHeight;
+      }
+
+      // Check server health on load
+      async function checkHealth() {
+        try {
+          const response = await fetch(`${API_BASE}/health`);
+          const data = await response.json();
+
+          if (data.success) {
+            document.getElementById("serverStatus").innerHTML =
+              '<span class="status-active">✓ Online</span>';
+            document.getElementById("activeStreams").textContent =
+              data.activeStreams;
+            addLog("Server is online and ready", "success");
+          } else {
+            throw new Error("Server returned error");
+          }
+        } catch (error) {
+          document.getElementById("serverStatus").innerHTML =
+            '<span class="status-inactive">✗ Offline</span>';
+          addLog("Failed to connect to server: " + error.message, "error");
+        }
+      }
+
+      // Start RTSP stream
+      async function startStream() {
+        const streamId = document.getElementById("streamId").value;
+        const rtspUrl = document.getElementById("rtspUrl").value;
+
+        if (!streamId || !rtspUrl) {
+          alert("Please enter both Stream ID and RTSP URL");
+          return;
+        }
+
+        addLog(`Starting stream ${streamId}...`, "info");
+
+        try {
+          const response = await fetch(`${API_BASE}/api/stream/start`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ streamId, rtspUrl }),
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            addLog(`Stream ${streamId} started successfully!`, "success");
+            addLog(`HLS URL: ${data.data.nginxUrl}`, "info");
+            document.getElementById("currentStream").innerHTML =
+              `<span class="status-active">Stream ${streamId}</span>`;
+            document.getElementById("hlsUrl").textContent = data.data.nginxUrl;
+
+            // Wait a bit for FFmpeg to generate files, then play
+            setTimeout(() => playStream(data.data.nginxUrl, streamId), 3000);
+
+            // Refresh list
+            listStreams();
+          } else {
+            throw new Error(data.error || "Unknown error");
+          }
+        } catch (error) {
+          addLog(`Error starting stream: ${error.message}`, "error");
+          alert("Error: " + error.message);
+        }
+      }
+
+      // Stop RTSP stream
+      async function stopStream() {
+        const streamId = document.getElementById("streamId").value;
+
+        if (!streamId) {
+          alert("Please enter Stream ID");
+          return;
+        }
+
+        addLog(`Stopping stream ${streamId}...`, "info");
+
+        try {
+          const response = await fetch(`${API_BASE}/api/stream/stop`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ streamId }),
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            addLog(`Stream ${streamId} stopped successfully!`, "success");
+            document.getElementById("currentStream").innerHTML =
+              '<span class="status-inactive">None</span>';
+            document.getElementById("hlsUrl").textContent = "-";
+
+            // Stop video playback
+            if (hls) {
+              hls.destroy();
+              hls = null;
+            }
+            document.getElementById("videoPlayer").src = "";
+            document.getElementById("videoStatus").textContent =
+              "Stream stopped";
+
+            // Refresh list
+            listStreams();
+          } else {
+            throw new Error(data.error || "Unknown error");
+          }
+        } catch (error) {
+          addLog(`Error stopping stream: ${error.message}`, "error");
+          alert("Error: " + error.message);
+        }
+      }
+
+      // Get stream status
+      async function getStatus() {
+        const streamId = document.getElementById("streamId").value;
+
+        if (!streamId) {
+          alert("Please enter Stream ID");
+          return;
+        }
+
+        try {
+          const response = await fetch(`${API_BASE}/api/stream/${streamId}`);
+          const data = await response.json();
+
+          if (data.success) {
+            addLog(
+              `Stream ${streamId} is active. Uptime: ${data.data.uptime}s`,
+              "success",
+            );
+            alert(
+              `Stream Status:\n\nID: ${data.data.streamId}\nRTSP: ${data.data.rtspUrl}\nHLS: ${data.data.hlsUrl}\nUptime: ${data.data.uptime} seconds`,
+            );
+          } else {
+            throw new Error(data.error || "Stream not found");
+          }
+        } catch (error) {
+          addLog(`Error getting status: ${error.message}`, "error");
+          alert("Error: " + error.message);
+        }
+      }
+
+      // List all active streams
+      async function listStreams() {
+        try {
+          const response = await fetch(`${API_BASE}/api/stream/list`);
+          const data = await response.json();
+
+          if (data.success) {
+            const streamItems = document.getElementById("streamItems");
+            document.getElementById("activeStreams").textContent = data.count;
+
+            if (data.count === 0) {
+              streamItems.innerHTML =
+                '<p style="color: #666;">No active streams</p>';
+            } else {
+              streamItems.innerHTML = data.data
+                .map(
+                  (stream) => `
+                            <div class="stream-item">
+                                <div class="stream-id">Stream ${stream.streamId} (Uptime: ${stream.uptime}s)</div>
+                                <div class="stream-url">RTSP: ${stream.rtspUrl}</div>
+                                <div class="stream-url">HLS: ${stream.nginxUrl}</div>
+                            </div>
+                        `,
+                )
+                .join("");
+            }
+
+            addLog(`Found ${data.count} active stream(s)`, "info");
+          }
+        } catch (error) {
+          addLog(`Error listing streams: ${error.message}`, "error");
+        }
+      }
+
+      // Play HLS stream
+      function playStream(hlsUrl, streamId) {
+        const video = document.getElementById("videoPlayer");
+        const videoStatus = document.getElementById("videoStatus");
+
+        videoStatus.textContent = `Stream ${streamId} - Loading...`;
+
+        if (Hls.isSupported()) {
+          if (hls) {
+            hls.destroy();
+          }
+
+          hls = new Hls({
+            debug: false,
+            enableWorker: true,
+            lowLatencyMode: true,
+            backBufferLength: 90,
+          });
+
+          hls.loadSource(hlsUrl);
+          hls.attachMedia(video);
+
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            addLog(`HLS manifest loaded, starting playback...`, "success");
+            videoStatus.textContent = `Stream ${streamId} - Live`;
+            video.play().catch((err) => {
+              addLog(
+                `Autoplay prevented: ${err.message}. Click play button.`,
+                "info",
+              );
+            });
+          });
+
+          hls.on(Hls.Events.ERROR, (event, data) => {
+            if (data.fatal) {
+              switch (data.type) {
+                case Hls.ErrorTypes.NETWORK_ERROR:
+                  addLog("Network error, attempting recovery...", "error");
+                  hls.startLoad();
+                  break;
+                case Hls.ErrorTypes.MEDIA_ERROR:
+                  addLog("Media error, attempting recovery...", "error");
+                  hls.recoverMediaError();
+                  break;
+                default:
+                  addLog("Fatal error, destroying HLS instance", "error");
+                  hls.destroy();
+                  break;
+              }
+            }
+          });
+        } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+          video.src = hlsUrl;
+          video.addEventListener("loadedmetadata", () => {
+            addLog(
+              `HLS loaded (native support), starting playback...`,
+              "success",
+            );
+            videoStatus.textContent = `Stream ${streamId} - Live`;
+            video.play();
+          });
+        } else {
+          addLog("HLS is not supported in this browser", "error");
+          alert("Your browser does not support HLS playback");
+        }
+      }
+
+      // Initialize
+      window.onload = () => {
+        checkHealth();
+        listStreams();
+
+        // Auto-refresh stream list every 10 seconds
+        setInterval(() => {
+          listStreams();
+        }, 10000);
+      };
+
+      // OBS Stream Functions
+      let obsHls = null;
+
+      function playOBSStream() {
+        const video = document.getElementById("obsPlayer");
+        const obsStatus = document.getElementById("obsStatus");
+        const hlsUrl = "http://localhost:8080/live/1/index.m3u8";
+
+        obsStatus.textContent = "OBS Stream - Loading...";
+        addLog("Loading OBS stream from nginx proxy...", "info");
+
+        if (Hls.isSupported()) {
+          if (obsHls) {
+            obsHls.destroy();
+          }
+
+          obsHls = new Hls({
+            debug: true,
+            enableWorker: true,
+            lowLatencyMode: true,
+            backBufferLength: 90,
+            maxBufferLength: 30,
+            maxMaxBufferLength: 60,
+          });
+
+          obsHls.loadSource(hlsUrl);
+          obsHls.attachMedia(video);
+
+          obsHls.on(Hls.Events.MANIFEST_PARSED, () => {
+            addLog("OBS HLS manifest loaded successfully!", "success");
+            obsStatus.textContent = "OBS Stream - Live 🔴";
+            video.play().catch((err) => {
+              addLog(
+                `Autoplay prevented: ${err.message}. Click play manually.`,
+                "info",
+              );
+            });
+          });
+
+          obsHls.on(Hls.Events.ERROR, (event, data) => {
+            addLog(`HLS Error: ${data.type} - ${data.details}`, "error");
+            if (data.fatal) {
+              switch (data.type) {
+                case Hls.ErrorTypes.NETWORK_ERROR:
+                  addLog("Network error, attempting recovery...", "error");
+                  obsStatus.textContent = "OBS Stream - Network Error";
+                  obsHls.startLoad();
+                  break;
+                case Hls.ErrorTypes.MEDIA_ERROR:
+                  addLog("Media error, attempting recovery...", "error");
+                  obsStatus.textContent = "OBS Stream - Media Error";
+                  obsHls.recoverMediaError();
+                  break;
+                default:
+                  addLog("Fatal error: " + data.details, "error");
+                  obsStatus.textContent = "OBS Stream - Error";
+                  obsHls.destroy();
+                  break;
+              }
+            }
+          });
+
+          obsHls.on(Hls.Events.FRAG_LOADED, (event, data) => {
+            addLog(`Fragment loaded: ${data.frag.relurl}`, "info");
+          });
+        } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+          video.src = hlsUrl;
+          video.addEventListener("loadedmetadata", () => {
+            addLog("OBS HLS loaded (native support)", "success");
+            obsStatus.textContent = "OBS Stream - Live 🔴";
+            video.play();
+          });
+        } else {
+          addLog("HLS is not supported in this browser", "error");
+          alert("Your browser does not support HLS playback");
+        }
+      }
+
+      function stopOBSStream() {
+        const video = document.getElementById("obsPlayer");
+        const obsStatus = document.getElementById("obsStatus");
+
+        if (obsHls) {
+          obsHls.destroy();
+          obsHls = null;
+        }
+        video.src = "";
+        obsStatus.textContent = "OBS Stream - Stopped";
+        addLog("OBS stream stopped", "info");
+      }
+    </script>
+  </body>
+</html>

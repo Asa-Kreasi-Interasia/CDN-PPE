@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Direct HLS Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  </head>
+  <body>
+    <h1>Direct HLS Test</h1>
+    <video id="video" controls width="640" height="360"></video>
+    <div id="log"></div>
+
+    <script>
+      const video = document.getElementById("video");
+      const log = document.getElementById("log");
+      const url = "http://localhost:8080/live/1/index.m3u8";
+
+      function addLog(msg) {
+        log.innerHTML += `<p>${new Date().toLocaleTimeString()}: ${msg}</p>`;
+        console.log(msg);
+      }
+
+      addLog(`Testing URL: ${url}`);
+
+      if (Hls.isSupported()) {
+        const hls = new Hls({
+          debug: true,
+          xhrSetup: function (xhr, url) {
+            addLog(`XHR requesting: ${url}`);
+          },
+        });
+
+        hls.on(Hls.Events.ERROR, (event, data) => {
+          addLog(
+            `ERROR: ${data.type} - ${data.details} - ${data.response?.code || ""}`,
+          );
+          if (data.response) {
+            addLog(`Response: ${JSON.stringify(data.response)}`);
+          }
+        });
+
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          addLog("SUCCESS: Manifest loaded!");
+          video.play();
+        });
+
+        hls.loadSource(url);
+        hls.attachMedia(video);
+      } else {
+        addLog("HLS not supported");
+      }
+    </script>
+  </body>
+</html>
