@@ -593,6 +593,72 @@ app.get("/proxy/:id/segment", async (req, res) => {
   }
 });
 
+// ===============================
+// HLS FILE SERVING FOR CDN PROXY
+// ===============================
+// Endpoint untuk serve HLS files dari local disk via HTTP
+// Nginx akan proxy dan cache response ini
+
+const path = require("path");
+const fs = require("fs");
+
+// Serve index.m3u8 dari /live/{streamId}/index.m3u8
+app.get("/origin/live/:streamId/index.m3u8", (req, res) => {
+  const { streamId } = req.params;
+  const filePath = path.join(__dirname, "hls", "live", streamId, "index.m3u8");
+
+  console.log(`📡 Serving HLS playlist for stream ${streamId}: ${filePath}`);
+
+  // Check if file exists
+  if (!fs.existsSync(filePath)) {
+    console.log(`❌ HLS file not found: ${filePath}`);
+    return res.status(404).send("Stream not found");
+  }
+
+  // Serve file dengan headers yang tepat
+  res.setHeader("Content-Type", "application/vnd.apple.mpegurl");
+  res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+  res.setHeader("Access-Control-Allow-Origin", "*");
+
+  fs.createReadStream(filePath).pipe(res);
+});
+
+// Serve .ts segment files dari /live/{streamId}/{filename}.ts
+app.get("/origin/live/:streamId/:filename", (req, res) => {
+  const { streamId, filename } = req.params;
+
+  // Security: only allow .ts and .m3u8 files
+  if (!filename.endsWith(".ts") && !filename.endsWith(".m3u8")) {
+    return res.status(403).send("Forbidden");
+  }
+
+  const filePath = path.join(__dirname, "hls", "live", streamId, filename);
+
+  console.log(`📦 Serving HLS segment for stream ${streamId}: ${filename}`);
+
+  // Check if file exists
+  if (!fs.existsSync(filePath)) {
+    console.log(`❌ Segment not found: ${filePath}`);
+    return res.status(404).send("Segment not found");
+  }
+
+  // Determine content type
+  const contentType = filename.endsWith(".m3u8")
+    ? "application/vnd.apple.mpegurl"
+    : "video/mp2t";
+
+  const cacheControl = filename.endsWith(".m3u8")
+    ? "no-cache, no-store, must-revalidate"
+    : "public, max-age=86400"; // 24 hours for .ts
+
+  res.setHeader("Content-Type", contentType);
+  res.setHeader("Cache-Control", cacheControl);
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Accept-Ranges", "bytes");
+
+  fs.createReadStream(filePath).pipe(res);
+});
+
 // Health check
 app.get("/health", (req, res) => {
   res.json({ status: "OK", timestamp: new Date().toISOString() });
@@ -601,6 +667,9 @@ app.get("/health", (req, res) => {
 app.listen(PORT, () => {
   console.log(`🚀 Server berjalan di http://localhost:${PORT}`);
   console.log(`📹 API CCTV: http://localhost:${PORT}/api/cctv`);
+  console.log(
+    `🎯 HLS Origin: http://localhost:${PORT}/origin/live/{streamId}/index.m3u8`,
+  );
   console.log(
     `🌐 Nginx CDN seharusnya berjalan di http://localhost:${NGINX_PORT}`,
   );
