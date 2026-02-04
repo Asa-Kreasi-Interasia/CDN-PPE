@@ -594,6 +594,60 @@ app.get("/proxy/:id/segment", async (req, res) => {
 });
 
 // ===============================
+// CDN LAYER - GENERATE PLAYLISTS
+// ===============================
+// Generate .m3u8 playlist dengan URLs pointing ke Nginx CDN
+// Client fetch dari sini, playlist akan contain Nginx URLs
+
+app.get("/cdn/live/:streamId/playlist.m3u8", async (req, res) => {
+  const { streamId } = req.params;
+  const originFilePath = path.join(
+    __dirname,
+    "hls",
+    "live",
+    streamId,
+    "index.m3u8",
+  );
+
+  console.log(`🎬 [CDN] Generating playlist for stream ${streamId}`);
+
+  // Check if origin file exists
+  if (!fs.existsSync(originFilePath)) {
+    console.log(`❌ [CDN] Origin playlist not found: ${originFilePath}`);
+    return res.status(404).send("Stream not found");
+  }
+
+  try {
+    // Read origin playlist
+    const originPlaylist = fs.readFileSync(originFilePath, "utf8");
+
+    // Replace .ts URLs dengan Nginx CDN URLs
+    const cdnPlaylist = originPlaylist
+      .split("\n")
+      .map((line) => {
+        // Replace segment filenames dengan full Nginx CDN URLs
+        if (line.endsWith(".ts")) {
+          return `http://localhost:${NGINX_PORT}/live/${streamId}/${line}`;
+        }
+        return line;
+      })
+      .join("\n");
+
+    console.log(
+      `✅ [CDN] Generated playlist with Nginx URLs for stream ${streamId}`,
+    );
+
+    res.setHeader("Content-Type", "application/vnd.apple.mpegurl");
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.send(cdnPlaylist);
+  } catch (error) {
+    console.error(`❌ [CDN] Error generating playlist:`, error);
+    res.status(500).send("Error generating playlist");
+  }
+});
+
+// ===============================
 // HLS FILE SERVING FOR CDN PROXY
 // ===============================
 // Endpoint untuk serve HLS files dari local disk via HTTP

@@ -69,11 +69,12 @@ function App() {
 
   const handleSelectStream = (cctv) => {
     if (cctv.isActive) {
-      // Override hlsUrl dengan URL yang benar dari Nginx CDN
-      const correctHlsUrl = `${NGINX_CDN_URL}/live/${cctv.streamId}/index.m3u8`;
+      // Fetch .m3u8 dari Backend CDN (port 5000)
+      // Backend CDN akan generate playlist dengan Nginx URLs
+      const cdnPlaylistUrl = `${BACKEND_API_URL}/cdn/live/${cctv.streamId}/playlist.m3u8`;
       setSelectedStream({
         ...cctv,
-        hlsUrl: correctHlsUrl,
+        hlsUrl: cdnPlaylistUrl,
       });
     }
   };
