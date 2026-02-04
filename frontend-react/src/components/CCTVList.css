@@ -1,0 +1,76 @@
+.cctv-list-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.cctv-list-container h2 {
+  margin: 0 0 1rem 0;
+  color: #333;
+  font-size: 1.25rem;
+}
+
+.cctv-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.cctv-item {
+  background: white;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.cctv-item:hover {
+  border-color: #2196f3;
+  transform: translateX(5px);
+  box-shadow: 0 2px 8px rgba(33, 150, 243, 0.2);
+}
+
+.cctv-item.active {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-color: #667eea;
+  color: white;
+}
+
+.cctv-item h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+}
+
+.cctv-item p {
+  margin: 0;
+  font-size: 0.875rem;
+  opacity: 0.9;
+}
+
+.loading,
+.error {
+  text-align: center;
+  padding: 2rem;
+  color: #666;
+}
+
+.error {
+  color: #f44336;
+}
+
+.retry-btn {
+  background: #2196f3;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  margin: 1rem auto;
+  display: block;
+}
+
+.retry-btn:hover {
+  background: #1976d2;
+}

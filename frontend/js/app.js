@@ -1,5 +1,8 @@
 // Konfigurasi
-const API_BASE_URL = "http://localhost:5000/api";
+// CDN_URL: Akses ke Nginx CDN (port 8080) - High Bandwidth, Cached
+// API_BASE_URL: Akses ke Backend API (port 5000) - Control & Metadata only
+const CDN_URL = "http://localhost:8080"; // Nginx CDN untuk streaming
+const API_BASE_URL = "http://localhost:5000/api"; // Backend API untuk metadata
 
 // State
 let currentCCTV = null;
@@ -78,17 +81,14 @@ async function selectCCTV(cctvId) {
 
     currentCCTV = cctvResult.data;
 
-    // Ambil URL stream
-    const streamResponse = await fetch(`${API_BASE_URL}/stream/${cctvId}`);
-    const streamResult = await streamResponse.json();
+    // Buat URL stream langsung ke CDN (bukan lewat backend)
+    // Format: http://localhost:8080/live/{streamId}/index.m3u8
+    const cdnStreamUrl = `${CDN_URL}/live/${cctvId}/index.m3u8`;
 
-    if (streamResult.success && streamResult.data.hlsUrl) {
-      playStream(streamResult.data.hlsUrl);
-      updateVideoInfo(currentCCTV, "online");
-    } else {
-      showError("URL stream tidak tersedia");
-      updateVideoInfo(currentCCTV, "offline");
-    }
+    console.log(`🎯 Streaming from CDN: ${cdnStreamUrl}`);
+
+    playStream(cdnStreamUrl);
+    updateVideoInfo(currentCCTV, "online");
   } catch (error) {
     console.error("Error selecting CCTV:", error);
     showError("Gagal memuat stream CCTV");
