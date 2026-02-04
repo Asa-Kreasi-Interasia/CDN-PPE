@@ -441,6 +441,50 @@ nms.on("donePublish", (id, StreamPath, args) => {
 // Start RTMP server
 nms.run();
 
+// ===============================
+// HTTP ORIGIN SERVER
+// ===============================
+// Serve raw .ts files untuk Nginx CDN caching
+
+// Serve .ts segment files dari /origin/live/{streamId}/{filename}.ts
+app.get("/origin/live/:streamId/:filename", (req, res) => {
+  const { streamId, filename } = req.params;
+
+  // Security: only allow .ts and .m3u8 files
+  if (!filename.endsWith(".ts") && !filename.endsWith(".m3u8")) {
+    return res.status(403).send("Forbidden");
+  }
+
+  const filePath = path.join(HLS_DIR, "live", streamId, filename);
+
+  console.log(
+    `📦 [Origin] Serving HLS file for stream ${streamId}: ${filename}`,
+  );
+
+  // Check if file exists
+  if (!fs.existsSync(filePath)) {
+    console.log(`❌ [Origin] File not found: ${filePath}`);
+    return res.status(404).send("File not found");
+  }
+
+  // Determine content type
+  const contentType = filename.endsWith(".m3u8")
+    ? "application/vnd.apple.mpegurl"
+    : "video/mp2t";
+
+  // IMPORTANT: Set Cache-Control yang bisa di-override nginx
+  const cacheControl = filename.endsWith(".m3u8")
+    ? "no-cache, no-store, must-revalidate"
+    : "public, max-age=86400"; // 24 hours for .ts
+
+  res.setHeader("Content-Type", contentType);
+  res.setHeader("Cache-Control", cacheControl);
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Accept-Ranges", "bytes");
+
+  fs.createReadStream(filePath).pipe(res);
+});
+
 console.log("\n╔════════════════════════════════════════════════════════════╗");
 console.log("║  RTMP Server untuk OBS Streaming                          ║");
 console.log("╠════════════════════════════════════════════════════════════╣");
@@ -455,6 +499,9 @@ console.log(
 );
 console.log("║    Stream Key: obs1                                        ║");
 console.log("║                                                            ║");
-console.log("║  HLS Output:                                               ║");
+console.log("║  HLS Origin Server:                                        ║");
+console.log(`║    http://localhost:${PORT}/origin/live/{streamId}/{file}  ║`);
+console.log("║                                                            ║");
+console.log("║  CDN URLs (via Nginx):                                     ║");
 console.log(`║    http://localhost:8080/live/obs1/index.m3u8             ║`);
 console.log("╚════════════════════════════════════════════════════════════╝\n");
